@@ -19,7 +19,7 @@
 //   • 首次注入前自动备份 app.asar → app.asar.oc-exit.bak
 
 import { spawnSync } from "node:child_process"
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { homedir, tmpdir } from "node:os"
 import { dirname, join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -90,7 +90,8 @@ if (!dryRun && !force && isDefaultTarget) {
 if (!unpatch && !existsSync(traySource)) fail(`缺少托盘注入片段: ${traySource}`)
 
 const workDir = join(tmpdir(), `oc-exit-asar-${Date.now()}`)
-const packTarget = dryRun ? join(tmpdir(), `oc-exit-test-${Date.now()}.asar`) : appPath
+const stagingPath = `${appPath}.oc-exit.tmp`
+const packTarget = dryRun ? join(tmpdir(), `oc-exit-test-${Date.now()}.asar`) : stagingPath
 
 console.log(`app.asar : ${appPath}`)
 console.log(`模式      : ${dryRun ? "dry-run（不改动安装）" : unpatch ? "移除本插件注入" : "注入（系统托盘）"}`)
@@ -173,6 +174,18 @@ if (!dryRun && !unpatch && !existsSync(backupPath)) {
 
 console.log(`打包中… → ${packTarget}`)
 asar("pack", workDir, packTarget)
+
+// 非 dry-run: 打包到暂存文件, 再原子替换 app.asar。
+// 直接往 app.asar 里写, 一旦被占用/中途失败就可能留下半截文件把应用弄坏。
+if (!dryRun) {
+  try {
+    renameSync(stagingPath, appPath)
+    console.log(`已原子替换: ${appPath}`)
+  } catch (error) {
+    rmSync(stagingPath, { force: true })
+    fail(`替换 app.asar 失败（桌面端可能还在运行, 请完全退出后重试）: ${error.message}`)
+  }
+}
 
 const storedText = readFileSync(mainPath, "utf8")
 const ok = unpatch ? !storedText.includes(MARK_START) : storedText.includes(MARK_START)

@@ -53,8 +53,12 @@ export function createMount() {
               ok: result.ok,
               plan: options,
               command: result.command,
+              channel: result.channel ?? "none",
+              alive: result.alive === true,
               error: result.error ?? null,
-              note: "正在彻底退出 OpenCode（关闭界面 + 结束后台服务）…",
+              note: result.alive
+                ? "正在彻底退出 OpenCode（界面 + 后台服务 + 全部子孙进程）…"
+                : "终止脚本未回报存活，已回退为同步清理 cli 进程树。",
             })
           },
         })

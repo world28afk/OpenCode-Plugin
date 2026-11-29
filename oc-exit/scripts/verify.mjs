@@ -65,9 +65,19 @@ check("quit targets service", quit.includes("opencode-cli.exe"))
 check("quit kills by pid (no tree-kill)", quit.includes("Stop-Process -Id") && !quit.includes("taskkill /IM OpenCode.exe /T"))
 check("quit retries until clean", quit.includes("for ($round = 1;"))
 check("quit cleans stale service.json", quit.includes("service.json"))
-check("quit is detached", quit.includes("detached: true") && quit.includes("unref()"))
 check("quit writes script with BOM", quit.includes('"\\uFEFF"'))
 check("focus uses SetForegroundWindow", quit.includes("SetForegroundWindow"))
+// v2: 必须建树, 否则 cli -> cmd -> node/python 的孙进程永远扫不到
+check("quit walks process tree", quit.includes("function Get-OcTree") && quit.includes("ParentProcessId"))
+check("quit re-adopts orphans", quit.includes("$known[[int]$p.ProcessId] = $true"))
+check("quit kills leaves first", quit.includes("Sort-Object -Property depth -Descending"))
+check("quit kills desktop first", quit.indexOf("$desktop = @(") < quit.indexOf("$rest = @(") && quit.indexOf("$desktop = @(") > -1)
+check("quit degrades terminate path", quit.includes(".Terminate()") && quit.includes("taskkill.exe /PID"))
+// v2: 必须逃出父进程 job, 否则脚本随界面一起被回收（v1 的实际死因）
+check("quit escapes parent job via WMI", quit.includes("Invoke-CimMethod -ClassName Win32_Process -MethodName Create"))
+check("quit has schtasks fallback", quit.includes("launchViaSchtasks") && quit.includes("schtasks.exe"))
+check("quit verifies alive receipt", quit.includes("waitForMarker") && quit.includes("oc-exit-quit.alive"))
+check("quit never deletes repo script", quit.includes("$PSCommandPath.StartsWith($env:TEMP"))
 
 const mount = readFileSync(join(pluginRoot, "src", "mount.ts"), "utf8")
 check("mount registers rpc", mount.includes("ctx.rpc.register") && mount.includes("ExitControl"))
@@ -78,14 +88,30 @@ check("tray has 显示/退出 menu", tray.includes("显示 OpenCode") && tray.in
 check("tray hides window on close", tray.includes('"close"') && tray.includes("preventDefault") && tray.includes("hide()"))
 check("tray quit kills opencode-cli", tray.includes("opencode-cli.exe") && tray.includes("Stop-Process -Id"))
 check("tray quit avoids tree-kill", !tray.includes("taskkill /IM opencode-cli.exe /T"))
-check("tray writes helper script", tray.includes("oc-exit-tray-") && tray.includes("writeFileSync"))
+check("tray walks process tree", tray.includes("function Get-OcTree") && tray.includes("ParentProcessId"))
+check("tray escapes parent job via WMI", tray.includes("Invoke-CimMethod -ClassName Win32_Process -MethodName Create"))
+check("tray waits for alive receipt", tray.includes("waitMarker") && tray.includes("oc-exit-quit.alive"))
+check("tray has inline fallback sweep", tray.includes("buildInlineSweep") && tray.includes("execFileSync"))
+check("tray writes helper script", tray.includes("oc-exit-quit-") && tray.includes("writeFileSync"))
 check("tray syntax (node --check)", spawnSync("node", ["--check", join(root, "desktop", "oc-exit-tray.js")], { encoding: "utf8" }).status === 0)
+
+// 三份终止脚本必须同源（quit.ts / 托盘注入 / 独立 ps1），否则修一处漏两处
+const ps1 = readFileSync(join(root, "scripts", "quit-opencode.ps1"), "utf8")
+for (const sentinel of ["function Get-OcTree", "$depth[$cur] + 1", "Sort-Object -Property depth -Descending", "STILL-ALIVE", "oc-exit-quit.alive"]) {
+  check(`同源片段: ${sentinel}`, quit.includes(sentinel) && tray.includes(sentinel) && ps1.includes(sentinel))
+}
+check("standalone ps1 dry-run", ps1.includes("[switch]$DryRun"))
+check("standalone ps1 root override", ps1.includes("[string[]]$RootNames"))
+check("standalone ps1 self-detach", ps1.includes("function Get-OcAncestors") && ps1.includes("re-launch via WMI"))
+check("standalone ps1 has BOM", readFileSync(join(root, "scripts", "quit-opencode.ps1"))[0] === 0xef)
 
 const patch = readFileSync(join(root, "scripts", "patch-desktop.mjs"), "utf8")
 check("patcher targets main process", patch.includes("oc-exit:tray:start") && patch.includes("pkg.main"))
 check("patcher cleans legacy renderer inject", patch.includes("oc-exit-inject.js"))
 check("patcher detects 2.x install dir", patch.includes("ai.opencode.desktop"))
 check("standalone quit script", existsSync(join(root, "scripts", "quit-opencode.ps1")))
+check("standalone quit cmd wrapper", existsSync(join(root, "scripts", "quit-opencode.cmd")))
+check("patcher atomic replace", patch.includes("renameSync") && patch.includes(".oc-exit.tmp"))
 
 if (!bun) {
   console.log("WARN  bun not found — skipped build/smoke")
