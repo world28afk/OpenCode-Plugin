@@ -11,7 +11,6 @@
 | `oc-purge` | dsh-purge 破甲移植（逐模型可换提示词 + 规则库 + 内置红队技能 + 桌面 dock） | 服务端 + 桌面注入 |
 | `oc-deepseek-banlance` | DeepSeek 余额（上下文圈 + 审查页） | 服务端 + 桌面注入 |
 | `oc-plugin-manager` | 插件管理器（设置页原生开关启用/禁用） | 服务端 + 桌面注入 |
-| `oc-exit` | 彻底退出（Windows 系统托盘图标 + 右键「显示 / 退出」；关闭主窗口收进托盘，退出时结束后台进程） | 服务端 + 主进程注入 |
 | `oc-plugin` | OpenCode 插件开发与迁移文档 | 文档 |
 
 ## 常用操作
@@ -22,7 +21,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\sync-plugins.ps1
 
 # 2) 桌面注入（各插件自带, 互不影响）
 node .\oc-plugin-manager\scripts\patch-desktop.mjs          # 插件管理器开关
-node .\oc-exit\scripts\patch-desktop.mjs                    # 系统托盘 + 关闭收进托盘 + 彻底退出（主进程注入）
 node .\oc-purge\scripts\patch-desktop.mjs                   # 破甲 dock（输入框上方按钮 + 右侧面板）
 node .\oc-deepseek-banlance\scripts\patch-desktop.mjs       # 余额注入（如有）
 # 或使用各自的 scripts\apply-desktop.ps1（自动关闭→打补丁→重启）
@@ -40,7 +38,7 @@ Windows 的 `.mjs` 补丁工具依赖 Node + npx；macOS（或任何没有 Node 
 python3 scripts/patch-desktop.py --dry-run                # 验证（不改动安装）
 python3 scripts/patch-desktop.py                          # 注入（自动备份, 原子替换）
 python3 scripts/patch-desktop.py --in-place               # 桌面端仍开着时原地热更新（重启后生效）
-python3 scripts/patch-desktop.py --only oc-purge oc-exit  # 只处理指定插件
+python3 scripts/patch-desktop.py --only oc-purge  # 只处理指定插件
 python3 scripts/patch-desktop.py --unpatch                # 移除注入（可跟插件名）
 python3 scripts/patch-desktop.py --restore                # 从备份还原
 ```
@@ -55,8 +53,6 @@ python3 scripts/patch-desktop.py --restore                # 从备份还原
   运行中的实例继续按内存里的旧 header 读旧内容，不会读到错位数据。
 - macOS 若重开后被系统报「已损坏」：`xattr -dr com.apple.quarantine /Applications/OpenCode.app`。
 - 适用范围：renderer 注入插件（`oc-cyberbot` / `oc-deepseek-banlance` / `oc-plugin-manager` / `oc-purge`）
-  + 主进程注入插件（`oc-exit` 的 `desktop/oc-exit-tray.js` → `out/main/index.js`，
-  用 `/* oc-exit:tray:start */ … /* oc-exit:tray:end */` 标记）。
 
 ## 约定
 

@@ -8,7 +8,7 @@
 #   1) renderer 注入: 把 desktop/*-inject.js / *-dock.js 写入 app.asar 的 renderer 目录,
 #      并在 index.html 里加 <script> 标签;
 #   2) main 注入: 把 desktop/*-tray.js 追加到主进程入口（默认 out/main/index.js）,
-#      用 /* <插件>:tray:start */ … /* <插件>:tray:end */ 标记包裹（当前为 oc-exit 托盘）。
+#      用 /* <插件>:tray:start */ … /* <插件>:tray:end */ 标记包裹
 # 区别:
 #   • 纯 Python 3 标准库, 不需要 node / npm / npx（macOS 上通常没有 node）;
 #   • 一次运行可以同时修补多个插件（共用同一个 app.asar, 不重复提取/重打包 124MB 文件）;
@@ -20,13 +20,12 @@
 #
 # 适用插件:
 #   renderer 注入: oc-cyberbot / oc-deepseek-banlance / oc-plugin-manager / oc-purge
-#   main   注入: oc-exit（Windows 系统托盘, 注入 out/main/index.js）
 #
 # 用法:
 #   python3 scripts/patch-desktop.py                     # 注入全部（自动备份, 原子替换）
 #   python3 scripts/patch-desktop.py --in-place          # 桌面端运行中原地热更新（重启后生效）
 #   python3 scripts/patch-desktop.py --dry-run           # 只验证, 不改动安装
-#   python3 scripts/patch-desktop.py --only oc-purge oc-exit
+#   python3 scripts/patch-desktop.py --only oc-purge
 #   python3 scripts/patch-desktop.py --unpatch                           # 移除全部注入
 #   python3 scripts/patch-desktop.py --unpatch oc-deepseek-banlance      # 只移除指定插件
 #   python3 scripts/patch-desktop.py --restore           # 从首次备份还原
@@ -60,7 +59,7 @@ for _stream in (sys.stdout, sys.stderr):
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 INJECT_SUFFIXES = ("-inject.js", "-dock.js")  # 兼容 *.mjs 各插件的命名（-inject.js / -dock.js）
-MAIN_INJECT_SUFFIX = "-tray.js"              # 主进程注入（oc-exit 系统托盘）
+MAIN_INJECT_SUFFIX = "-tray.js"              # 主进程注入
 BLOCK_SIZE = 4194304  # 与 @electron/asar 的 integrity 分块一致（4 MiB）
 
 # 已停用/除名的插件：源码保留，但不再注入桌面端（防止全量重打把旧 UI 又注回去）。
@@ -70,11 +69,6 @@ DISABLED_PLUGINS = set()
 # 主进程注入清单：文件名 → 标记与目标文件。
 # 标记必须与各插件自带 patch-desktop.mjs 完全一致，两边才能互相 --unpatch。
 MAIN_INJECTS = {
-    "oc-exit-tray.js": {
-        "mark_start": "/* oc-exit:tray:start */",
-        "mark_end": "/* oc-exit:tray:end */",
-        "target": "out/main/index.js",
-    },
 }
 
 
@@ -119,7 +113,7 @@ def discover_plugins():
             if not spec:
                 print(f"warning: 未登记的主进程注入片段, 已跳过: {source}")
                 continue
-            base = source.name[: -len(MAIN_INJECT_SUFFIX)]  # oc-exit-tray.js -> oc-exit
+            base = source.name[: -len(MAIN_INJECT_SUFFIX)]
             plugins.append(
                 {
                     "kind": "main",

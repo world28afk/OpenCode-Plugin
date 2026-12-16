@@ -5,7 +5,7 @@
 # 说明：
 #   - 根 scripts/patch-desktop.py 会动态发现所有 oc-*/desktop/*-inject.js 与 *-dock.js
 #     （oc-cyberbot / oc-deepseek-banlance / oc-plugin-manager / oc-purge），
-#     以及 oc-*/desktop/*-tray.js 主进程注入（oc-exit）。
+#     以及 oc-*/desktop/*-tray.js 主进程注入
 #   - 桌面端会先被关闭（app.asar 被占用时无法写入），打完补丁后自动重启。
 #   - 卸载/还原见同目录 patch-desktop.py 的 --unpatch / --restore。
 param(
