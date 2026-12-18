@@ -99,8 +99,17 @@ module.exports = plugin.defineWindow((ctx) => {
     return res.json || null
   }
 
+  // RPC 响应被宿主包在 { output: ... }（或 { data: ... }）里，取内层负载。
+  function unwrap(value) {
+    if (value && typeof value === "object") {
+      if (value.output !== undefined && value.output !== null) return value.output
+      if (value.data !== undefined && value.data !== null) return value.data
+    }
+    return value
+  }
+
   async function refresh() {
-    const data = await rpc("get")
+    const data = unwrap(await rpc("get"))
     if (!data) return
     const active = data.activeScheme && typeof data.activeScheme === "object" ? data.activeScheme : null
     const schemes = []
@@ -156,7 +165,7 @@ module.exports = plugin.defineWindow((ctx) => {
       lastAgent: data.lastAgent || null,
       directory: data.directory || null,
     }
-    const sv = await rpc("servers", { action: "list" })
+    const sv = unwrap(await rpc("servers", { action: "list" }))
     if (sv && typeof sv.text === "string") serversText = sv.text
 
     const promptText = active ? asStr(data.activeSchemeText) : asStr(data.customText)
@@ -173,11 +182,12 @@ module.exports = plugin.defineWindow((ctx) => {
   async function run(method, input, okMsg) {
     busy = method
     changed.Fire()
-    const res = await rpc(method, input || {})
+    const raw = await rpc(method, input || {})
+    const res = unwrap(raw)
     busy = ""
     if (res && res.ok === false) {
       Toast.Error("oc-purge", asStr(res.error, "操作失败"))
-    } else if (res !== null && okMsg) {
+    } else if (raw !== null && okMsg) {
       Toast.Success("oc-purge", okMsg)
     }
     await refresh()
