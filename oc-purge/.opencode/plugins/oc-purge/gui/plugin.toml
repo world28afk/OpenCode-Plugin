@@ -1,0 +1,9 @@
+# oc-purge GUI half (OpenCode Desktop plugin contract 1.21)
+# 2.6.3 桌面端：entry 必须是 .js（Psychoscript/CommonJS），contract <= 1.21，capability 用 server-write。
+id = "oc-purge"
+name = "oc-purge"
+version = "1.1.71"
+contract = "1.21"
+entry = "init.js"
+description = "破甲控制台：注入开关/策略/能力协议、提示词方案库、模型与 Agent 绑定、红队技能、自有服务器白名单、CWD 规则"
+capabilities = ["server-write"]

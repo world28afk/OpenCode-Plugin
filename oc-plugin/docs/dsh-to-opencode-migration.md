@@ -3,7 +3,6 @@
 > 适用对象：DeepSeek Harness（DSH，Cordis 架构）插件 → OpenCode V2 插件。
 > 本文基于真实移植项目：
 > - 内核注入 + 桌面徽章案例（源码已删除；上游 `Minglink/dsh-infinite-gen-4`）
-> - [`world28afk/oc-deepseek-banlance`](https://github.com/world28afk/oc-deepseek-banlance)
 >
 > 开发 API 细节见 [opencode-plugin-development.md](opencode-plugin-development.md)。
 
@@ -181,7 +180,7 @@ host.insertBefore(badge, composer)                                      // 输�
 | （新增）运行状态查询 | RPC `armor.profile` | `POST /api/rpc/armor.profile/get` → 200 |
 | `patcher.js` / `cordis.patch.yml` | 删除 | 无宿主文件改动 |
 
-### 5.2 oc-deepseek-banlance（余额查看）
+### 5.2 余额插件案例（已移除）
 
 | 需求 | 实现 | 实测 |
 | :--- | :--- | :--- |

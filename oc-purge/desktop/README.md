@@ -42,6 +42,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/apply-desktop.ps1
 - 面板自动带上当前会话 `location`（从页面请求里捕获，RPC 以 `location[directory]` 传参），
   保证读到的模型/状态就是你正在用的会话；顶部「Inject 生效 · 来源 … · <模型>」即来自此。
 - 方案列表顶部固定「内置默认（破甲提示词）」：一键使用，或一键「复制为方案」变成可编辑方案。
-- 与其它插件（`oc-deepseek-banlance` / `oc-cyberbot` / `oc-plugin-manager` 等）注入共存互不影响：
+- 与其它插件注入共存互不影响：
   各自独立脚本、独立 `<script>` 标签、独立备份名。
 - 页面 CSP 禁止 `eval`，持久注入必须走 asar 内的同源脚本文件（本工具已按此实现）。

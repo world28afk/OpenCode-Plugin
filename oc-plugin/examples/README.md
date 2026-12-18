@@ -9,6 +9,6 @@
 
 完整可运行实现请参考：
 
-- [world28afk/oc-deepseek-banlance](https://github.com/world28afk/oc-deepseek-banlance) — 服务端工具/RPC/缓存 + TUI 面板 + 桌面上下文提示与审查页注入
+- [oc-purge](../../oc-purge) — 服务端工具/RPC + 提示词方案库 + 桌面 GUI 控制台
 
 > 使用前请把示例里的 `acme` 前缀替换为你的插件名。

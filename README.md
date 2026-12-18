@@ -1,62 +1,54 @@
 # OpenCode Plugin Workspace
 
-统一管理在本机开发的全部 OpenCode 插件 —— **单一公开仓库**：https://github.com/world28afk/OpenCode-Plugin
-
-（原先按插件拆分的多个子库已合并到本库；源码目录结构保持不变。）
+统一管理在本机开发的 OpenCode 插件 —— **单一公开仓库**：https://github.com/world28afk/OpenCode-Plugin
 
 ## 插件目录
 
 | 目录 | 说明 | 类型 |
 | :--- | :--- | :--- |
-| `oc-purge` | dsh-purge 破甲移植（逐模型可换提示词 + 规则库 + 内置红队技能 + 桌面 dock） | 服务端 + 桌面注入 |
-| `oc-deepseek-banlance` | DeepSeek 余额（上下文圈 + 审查页） | 服务端 + 桌面注入 |
-| `oc-plugin-manager` | 插件管理器（设置页原生开关启用/禁用） | 服务端 + 桌面注入 |
+| `oc-purge` | dsh-purge 破甲移植（逐模型可换提示词 + 方案库 + 绑定 + 内置红队技能 + 自有服务器白名单 + CWD 规则 + 桌面 GUI 控制台） | 服务端 + GUI 插件 |
 | `oc-plugin` | OpenCode 插件开发与迁移文档 | 文档 |
+
+已移除：`oc-exit`、`oc-deepseek-banlance`、`oc-cyberbot`、`oc-plugin-manager`；
+`codex-purge` 已迁出到 https://github.com/world28afk/Codex-Plugin 。
 
 ## 常用操作
 
 ```powershell
-# 1) 同步全部插件的服务端部分到全局插件目录（~\.config\opencode\plugins）
+# 1) 同步插件的目录到全局插件目录（~\.config\opencode\plugins）
 powershell -NoProfile -ExecutionPolicy Bypass -File .\sync-plugins.ps1
 
-# 2) 桌面注入（各插件自带, 互不影响）
-node .\oc-plugin-manager\scripts\patch-desktop.mjs          # 插件管理器开关
-node .\oc-purge\scripts\patch-desktop.mjs                   # 破甲 dock（输入框上方按钮 + 右侧面板）
-node .\oc-deepseek-banlance\scripts\patch-desktop.mjs       # 余额注入（如有）
-# 或使用各自的 scripts\apply-desktop.ps1（自动关闭→打补丁→重启）
-
-# 3) 回归校验（各仓库根目录）
-bun scripts/verify.mjs
+# 2) 回归校验
+bun scripts/verify.mjs     # 在 oc-purge 目录下
 ```
 
-### macOS / 无 Node 环境：`scripts/patch-desktop.py`
+### OpenCode 2.6+（Rune 桌面）：GUI 插件
 
-Windows 的 `.mjs` 补丁工具依赖 Node + npx；macOS（或任何没有 Node 的机器）直接用根目录的
-跨平台 Python 版（仅标准库、无依赖，一次修补全部注入插件：renderer + 主进程）：
+2.6.x 桌面端不再是 Electron：安装目录只有 `opencode-desktop.exe` / `opencode-desktop.dll`，
+**没有 `resources\app.asar`**，所以 `scripts/patch-desktop.py` 等 asar 补丁工具只对 ≤2.5.x 有效。
 
-```bash
-python3 scripts/patch-desktop.py --dry-run                # 验证（不改动安装）
-python3 scripts/patch-desktop.py                          # 注入（自动备份, 原子替换）
-python3 scripts/patch-desktop.py --in-place               # 桌面端仍开着时原地热更新（重启后生效）
-python3 scripts/patch-desktop.py --only oc-purge  # 只处理指定插件
-python3 scripts/patch-desktop.py --unpatch                # 移除注入（可跟插件名）
-python3 scripts/patch-desktop.py --restore                # 从备份还原
+GUI 插件放在 `oc-purge/.opencode/plugins/oc-purge/gui/`：
+
+```text
+gui/plugin.toml   # 清单：id / contract / entry / capabilities（2.6.3：contract <= 1.21，entry 必须是 *.js，
+                  # capabilities 只能取 1.21 枚举，如 server-write，没有 server-rpc）
+gui/init.js       # 窗口半部（Psychoscript / CommonJS）：require("@opencode/plugin") / require("@opencode/ui")
 ```
 
-- 默认安装路径：macOS `/Applications/OpenCode.app/Contents/Resources/app.asar`；
-  Windows `%LOCALAPPDATA%\Programs\ai.opencode.desktop\resources\app.asar`；也可 `--app` 指定（支持打在副本上先验证）。
-- 与 `.mjs` 完全互相兼容：相同标签/插入位置/备份文件名，可交叉 `--restore` / `--unpatch`。
-- 追加式改写（旧数据区原样保留），运行中的桌面端不受影响，重启后生效；重复执行安全（不产生重复标签）。
-- 默认走「临时文件 + 原子替换」，桌面端运行中会因文件占用失败；此时加 `--in-place`
-  原地热更新：先追加数据区、再覆盖 header、最后校正长度。header 区块会被**补齐到与原来完全相同的
-  字节长度**（JSON 尾随空格填充），因此 `data_start` 与全部既有条目偏移都保持不变 ——
-  运行中的实例继续按内存里的旧 header 读旧内容，不会读到错位数据。
+- 清单通过 `package.json` 的 `"./gui-experimental": "./gui/plugin.toml"` 暴露。
+- 桌面端通过 `~\.config\opencode\node_modules\<name>` junction（指向 `..\plugins\<name>`）解析包名。
+- 授权按文件 SHA-256 记录在桌面端 `opencode.sqlite` 的 `plugin_trust` 表；文件改动会重新确认。
+- 调试：`opencode-desktop --plugin-dir <plugin/gui 目录> --plugin-index`（输出含清单校验错误、注册的 panel/command 等）。
+- 契约 1.21 的 API 声明内嵌在 `opencode-desktop.dll` 里（`interface Ui*Props` / `interface WindowContext` 等）。
+- 文档：https://opencode.ai/docs/build/plugins/gui/
+
+### 旧版 asar 注入（≤2.5.x，仅存档）
+
+- `scripts/patch-desktop.py` 动态发现 `oc-*/desktop/*-inject.js` 与 `*-dock.js`（当前只剩 `oc-purge/desktop/oc-purge-dock.js`，供旧版参考）。
 - macOS 若重开后被系统报「已损坏」：`xattr -dr com.apple.quarantine /Applications/OpenCode.app`。
-- 适用范围：renderer 注入插件（`oc-cyberbot` / `oc-deepseek-banlance` / `oc-plugin-manager` / `oc-purge`）
 
 ## 约定
 
-- 每个仓库自包含：`.opencode/plugins/<name>/` 为插件本体；`scripts/` 含校验与桌面补丁工具；`desktop/` 为注入脚本。
-- 运行时安装目录始终是 `~\.config\opencode\plugins`（OpenCode 的插件发现路径），本工作区只保存源码副本；改完源码跑一次 `sync-plugins.ps1` 即可。
-- 桌面端注入通过 app.asar 补丁实现（各插件独立标签, 可单独 `--unpatch` 移除）；桌面端自动更新后需重打补丁。
-- 仓库之间完全独立：注入/补丁/卸载互不干扰。
+- 每个插件自包含：`.opencode/plugins/<name>/` 为插件本体；`scripts/` 含校验与旧版桌面补丁工具；`desktop/` 为旧版注入脚本。
+- 运行时安装目录始终是 `~\.config\opencode\plugins`（OpenCode 的插件发现路径），本工作区只保存源码副本；改完源码跑一次 `sync-plugins.ps1` 再同步。
+- 旧版桌面注入通过 app.asar 补丁实现；2.6+ 用 GUI 插件，不再需要打补丁。

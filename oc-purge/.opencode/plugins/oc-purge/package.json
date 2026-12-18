@@ -8,10 +8,12 @@
     ".": "./src/index.ts",
     "./rpc": "./src/rpc.ts",
     "./tui": "./src/tui.tsx",
+    "./gui-experimental": "./gui/plugin.toml",
     "./package.json": "./package.json"
   },
   "files": [
     "src",
+    "gui",
     "prompts",
     "index.ts"
   ],

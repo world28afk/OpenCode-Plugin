@@ -19,7 +19,7 @@
 #   • 与 .mjs 完全互相兼容: 相同的标签、插入位置与备份文件名, 两边都可以 --restore / --unpatch。
 #
 # 适用插件:
-#   renderer 注入: oc-cyberbot / oc-deepseek-banlance / oc-plugin-manager / oc-purge
+#   renderer 注入: oc-purge（旧版 asar 注入，仅 <=2.5.x 有效）
 #
 # 用法:
 #   python3 scripts/patch-desktop.py                     # 注入全部（自动备份, 原子替换）
@@ -27,7 +27,7 @@
 #   python3 scripts/patch-desktop.py --dry-run           # 只验证, 不改动安装
 #   python3 scripts/patch-desktop.py --only oc-purge
 #   python3 scripts/patch-desktop.py --unpatch                           # 移除全部注入
-#   python3 scripts/patch-desktop.py --unpatch oc-deepseek-banlance      # 只移除指定插件
+#   python3 scripts/patch-desktop.py --unpatch oc-purge      # 只移除指定插件
 #   python3 scripts/patch-desktop.py --restore           # 从首次备份还原
 #   python3 scripts/patch-desktop.py --app <asar路径>    # 指定 app.asar（默认按平台探测）
 #
@@ -102,7 +102,7 @@ def discover_plugins():
                 plugins.append(
                     {
                         "kind": "renderer",
-                        "name": child.name,                 # 目录名, 例: oc-deepseek-banlance
+                        "name": child.name,                 # 目录名, 例: oc-purge
                         "source": source,                   # desktop/oc-balance-inject.js
                         "inject_name": source.name,         # 注入到 renderer 的文件名
                         "backup_suffix": f".{base}.bak",    # 与 .mjs 一致: app.asar.oc-balance.bak
