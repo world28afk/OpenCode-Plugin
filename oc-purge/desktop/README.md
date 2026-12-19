@@ -2,7 +2,7 @@
 
 上游 dsh-purge 的 `client.js` 在**会话标题旁**挂一个 “dsh-purge” 按钮，点开右侧 dock
 （Clean / Drill 两页）。OpenCode Desktop/Web 没有官方 UI 插件接口，因此本插件用
-**DOM 注入**（见 `oc-plugin/docs/opencode-plugin-development.md` §9）实现等价能力。
+**DOM 注入**（旧版桌面端）实现等价能力。
 
 ## 效果
 

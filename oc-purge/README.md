@@ -3,7 +3,7 @@
 **dsh-purge → OpenCode V2 插件移植版**（基线： [`YuJunZhiXue/dsh-purge`](https://github.com/YuJunZhiXue/dsh-purge) v1.1.71；当前维护线：[`HimLeoing/dsh-purge`](https://github.com/HimLeoing/dsh-purge) v1.6.1，MIT）
 
 把 DeepSeek Harness（DSH / Cordis）红队插件 **dsh-purge** 按
-[`oc-plugin`](../oc-plugin/docs/dsh-to-opencode-migration.md) 的迁移指南移植为 **OpenCode V2 插件**：
+移植为 **OpenCode V2 插件**：
 逐模型可换提示词、多规则集、能力选用协议、捆绑红队技能，服务端注入 + TUI 状态条 + 桌面 dock。
 
 > ⚠️ 署名要求：本项目按上游 MIT 许可的二开要求，**保留原作者署名与来源仓库**
