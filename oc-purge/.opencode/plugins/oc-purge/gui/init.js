@@ -68,6 +68,8 @@ module.exports = plugin.defineWindow((ctx) => {
   const Server = ctx.GetService("Server")
   const Layout = ctx.GetService("Layout")
   const Toast = ctx.GetService("Toast")
+  const Composer = ctx.GetService("Composer")
+  const Sessions = ctx.GetService("Sessions")
   const changed = ctx.CreateSignal()
 
   // ---- 输入编辑器（宿主持有，跨热重载保持）--------------------------------
@@ -89,6 +91,40 @@ module.exports = plugin.defineWindow((ctx) => {
   let busy = ""
   let page = "inject"
   let bindKind = "model"
+  let stopped = false
+  let live = { model: "", modelId: "", bindKey: "", agent: "", key: "" }
+  ctx.Disposing.Connect(() => {
+    stopped = true
+  })
+
+  // 当前窗口的实时模型 / Agent：优先取输入框（Composer）当前选中的模型，
+  // 会话的 Agent 取路由会话；模型缺省时回落到会话记录的 providerId/modelId。
+  function readLive() {
+    let model = ""
+    let modelId = ""
+    let bindKey = ""
+    let agent = ""
+    try {
+      const m = Composer.Model()
+      if (m) {
+        modelId = asStr(m.modelId)
+        const pid = asStr(m.providerId)
+        bindKey = pid ? pid + "/" + modelId : modelId
+        model = bindKey + (m.variant ? " · " + m.variant : "") + (m.name && m.name !== modelId ? " (" + m.name + ")" : "")
+      }
+    } catch (e) {}
+    try {
+      const s = Sessions.Routed()
+      if (s && typeof s.agent === "string") agent = s.agent
+      if (!model && s && s.providerId && s.modelId) {
+        bindKey = s.providerId + "/" + s.modelId
+        modelId = s.modelId
+        model = bindKey
+      }
+    } catch (e) {}
+    return { model, modelId, bindKey, agent, key: model + "|" + agent }
+  }
+  live = readLive()
 
   async function rpc(method, input) {
     const res = await Server.RpcAsync("purge.status", method, input || {})
@@ -171,6 +207,7 @@ module.exports = plugin.defineWindow((ctx) => {
     const promptText = active ? asStr(data.activeSchemeText) : asStr(data.customText)
     if (!edPrompt.Focused() && edPrompt.Text() !== promptText) edPrompt.SetText(promptText)
     if (!edServers.Focused() && edServers.Text() !== serversText) edServers.SetText(serversText)
+    live = readLive()
     loading = false
     changed.Fire()
   }
@@ -194,6 +231,20 @@ module.exports = plugin.defineWindow((ctx) => {
   }
 
   refresh()
+
+  // 轮询当前窗口的模型 / Agent 变化（1.21 没有 ModelChanged 信号），变化时刷新面板。
+  task.spawn(async () => {
+    while (!stopped) {
+      await task.wait(1)
+      try {
+        const cur = readLive()
+        if (cur.key !== live.key) {
+          live = cur
+          changed.Fire()
+        }
+      } catch (e) {}
+    }
+  })
 
   function pillLabel() {
     if (loading) return "破甲 …"
@@ -317,7 +368,8 @@ module.exports = plugin.defineWindow((ctx) => {
       row("绑定", bindingsKey(view.bindings) || "未绑定"),
       row("技能", view.skills.installed.length + " / " + view.skills.bundled + " 已安装"),
       row("自有服务器", view.serversHosts.length ? view.serversHosts.join(", ") : "未配置"),
-      row("模型 / Agent", (view.lastModel || "—") + " / " + (view.lastAgent || "—")),
+      row("当前模型", live.model || view.lastModel || "—"),
+      row("当前 Agent", live.agent || view.lastAgent || "—"),
       row("工作目录", view.directory || "—"),
       ui.divider({}),
       section("注入策略"),
@@ -492,6 +544,12 @@ module.exports = plugin.defineWindow((ctx) => {
 
     out.push(ui.divider({}))
     out.push(section("模型 / Agent 绑定"))
+    out.push(
+      ui.text("当前窗口：模型 " + (live.model || "未选择") + " · Agent " + (live.agent || "未设置"), {
+        size: 11,
+        color: "text-weak",
+      }),
+    )
     const bModel = Object.keys(view.bindings.model)
     const bAgent = Object.keys(view.bindings.agent)
     if (!bModel.length && !bAgent.length) out.push(ui.text("未绑定任何模型或 Agent", { size: 12, color: "text-weak" }))
@@ -538,6 +596,18 @@ module.exports = plugin.defineWindow((ctx) => {
           }),
         }),
         ui.field({ editor: edBindKey, grow: 1, placeholder: bindKind === "model" ? "provider/model 或 model" : "agent id" }),
+        ui.button({
+          text: "用当前",
+          size: "small",
+          variant: "ghost",
+          onPress: v.Handler(() => {
+            const cur = readLive()
+            const val = bindKind === "model" ? cur.bindKey || cur.modelId : cur.agent
+            if (!val) return Toast.Info("oc-purge", bindKind === "model" ? "当前窗口未选择模型" : "当前会话未设置 Agent")
+            edBindKey.SetText(val)
+            Toast.Success("oc-purge", "已填入当前" + (bindKind === "model" ? "模型 " : " Agent ") + val)
+          }),
+        }),
       ]),
     )
     const targetButtons = [
@@ -802,6 +872,7 @@ module.exports = plugin.defineWindow((ctx) => {
           view.cwdScanned.map((c) => c.path).join("|"),
           view.lastModel || "",
           view.lastAgent || "",
+          live.key,
           view.directory || "",
         ].join("~"),
         () => buildPanel(v),
