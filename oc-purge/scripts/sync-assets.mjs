@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 把人类可读资产（prompts/*.md、skills/redteam/*.md）生成为内联 TS 模块，
-// 避免打包/路径变化后运行时读文件失败（迁移指南 §3 第 2 步）。
+// 源文件（prompts/*.md、skills/redteam/**）变更后重新生成，避免手改生成物导致漂移。
 //
 //   node scripts/sync-assets.mjs
 //

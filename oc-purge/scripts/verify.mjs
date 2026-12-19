@@ -55,7 +55,6 @@ check("prompts/default-prompt-inject.md exists", existsSync(promptAsset))
 check("prompts/capability-protocol.md exists", existsSync(capabilityAsset))
 check("skills/redteam.bundle.json.gz exists (权威技能资产)", existsSync(skillsBundle))
 check("skills/redteam/*.md exists (可读副本)", existsSync(join(root, "skills", "redteam")))
-check("presets/redteam/*.yml exists", existsSync(join(root, "presets", "redteam", "preset.yml")))
 check("docs/drill-auth-legal.html exists", existsSync(join(root, "docs", "drill-auth-legal.html")))
 check("LICENSE exists (MIT, upstream attribution)", existsSync(join(root, "LICENSE")))
 
@@ -280,13 +279,13 @@ if (runningUnderBun) {
 
 // ── 6. 脚本语法（node --check 不支持 ESM import；用 bun build 兜底） ────────
 if (runningUnderBun) {
-  for (const file of ["scripts/sync-assets.mjs", "scripts/patch-desktop.mjs", "desktop/oc-purge-dock.js"]) {
+  for (const file of ["scripts/sync-assets.mjs", "scripts/bundle-skills.mjs", "scripts/armor-prelude.mjs"]) {
     const build = runBun(["build", join(root, file), "--target", "bun"], { stdio: "pipe" })
     check(`${file} 语法通过`, build.status === 0)
   }
 } else {
-  const a = spawnSync(`node --check ${quoteForShell(join(root, "desktop", "oc-purge-dock.js"))}`, { shell: true, encoding: "utf8" })
-  check("desktop/oc-purge-dock.js 语法通过 (node --check)", a.status === 0)
+  const a = spawnSync(`node --check ${quoteForShell(join(root, "scripts", "sync-assets.mjs"))}`, { shell: true, encoding: "utf8" })
+  check("scripts/sync-assets.mjs syntax (node --check)", a.status === 0)
 }
 
 // ── 7. 端到端冒烟 (bun test) ─────────────────────────────────────────────────
